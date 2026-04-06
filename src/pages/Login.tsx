@@ -5,26 +5,48 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Separator } from "@/components/ui/separator";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { FileCheck, Shield, User } from "lucide-react";
+import { FileCheck, Loader2, Shield, User } from "lucide-react";
 import { toast } from "sonner";
 import { motion } from "framer-motion";
 
 const Login = () => {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isGoogleSigningIn, setIsGoogleSigningIn] = useState(false);
   const [activeTab, setActiveTab] = useState<UserRole>("client");
-  const { login } = useAuth();
+  const { login, loginWithGoogle } = useAuth();
   const navigate = useNavigate();
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    const success = login(email, password, activeTab);
-    if (success) {
-      toast.success("Logged in successfully!");
+    setIsSubmitting(true);
+    try {
+      const success = await login(email, password, activeTab);
+      if (success) {
+        toast.success("Logged in successfully!");
+        navigate(activeTab === "admin" ? "/admin" : "/dashboard");
+      } else {
+        toast.error("Invalid credentials. Try the demo accounts below.");
+      }
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const handleGoogleLogin = async () => {
+    setIsGoogleSigningIn(true);
+    try {
+      await loginWithGoogle(activeTab);
+      toast.success("Google login successful!");
       navigate(activeTab === "admin" ? "/admin" : "/dashboard");
-    } else {
-      toast.error("Invalid credentials. Try the demo accounts below.");
+    } catch (error) {
+      const message = error instanceof Error ? error.message : "Google login failed. Please try again.";
+      toast.error(message);
+    } finally {
+      setIsGoogleSigningIn(false);
     }
   };
 
@@ -135,11 +157,48 @@ const Login = () => {
                   </motion.div>
 
                   <motion.div whileHover={{ scale: 1.03 }} whileTap={{ scale: 0.95 }}>
-                    <Button className="w-full bg-indigo-600 hover:bg-indigo-700 transition-all">
-                      Sign In as {activeTab === "admin" ? "Admin" : "Client"}
+                    <Button
+                      disabled={isSubmitting || isGoogleSigningIn}
+                      className="w-full bg-indigo-600 hover:bg-indigo-700 transition-all"
+                    >
+                      {isSubmitting ? (
+                        <span className="inline-flex items-center gap-2">
+                          <Loader2 className="h-4 w-4 animate-spin" />
+                          Signing In...
+                        </span>
+                      ) : (
+                        <>Sign In as {activeTab === "admin" ? "Admin" : "Client"}</>
+                      )}
                     </Button>
                   </motion.div>
                 </form>
+
+                <div className="my-4">
+                  <div className="flex items-center gap-2 text-xs text-gray-400">
+                    <Separator className="bg-white/20" />
+                    <span>OR</span>
+                    <Separator className="bg-white/20" />
+                  </div>
+                </div>
+
+                <motion.div whileHover={{ scale: 1.03 }} whileTap={{ scale: 0.95 }}>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={handleGoogleLogin}
+                    disabled={isSubmitting || isGoogleSigningIn}
+                    className="w-full border-white/30 bg-white/10 text-white hover:bg-white/20"
+                  >
+                    {isGoogleSigningIn ? (
+                      <span className="inline-flex items-center gap-2">
+                        <Loader2 className="h-4 w-4 animate-spin" />
+                        Connecting Google...
+                      </span>
+                    ) : (
+                      <>Continue with Google</>
+                    )}
+                  </Button>
+                </motion.div>
               </Tabs>
 
               <motion.div 
@@ -151,6 +210,7 @@ const Login = () => {
                 <p className="text-white font-medium">Demo Accounts</p>
                 <p>Client: client@example.com / client123</p>
                 <p>Admin: admin@example.com / admin123</p>
+                <p className="mt-2 text-gray-300">Tip: Use your Gmail account with the Google button above.</p>
               </motion.div>
             </CardContent>
           </Card>
