@@ -13,14 +13,16 @@ import NotFound from "./pages/NotFound";
 const queryClient = new QueryClient();
 
 function ProtectedRoute({ children, role }: { children: React.ReactNode; role: "admin" | "client" }) {
-  const { user } = useAuth();
+  const { user, isAuthReady } = useAuth();
+  if (!isAuthReady) return null;
   if (!user) return <Navigate to="/" replace />;
   if (user.role !== role) return <Navigate to={user.role === "admin" ? "/admin" : "/dashboard"} replace />;
   return <>{children}</>;
 }
 
 function AuthRedirect() {
-  const { user } = useAuth();
+  const { user, isAuthReady } = useAuth();
+  if (!isAuthReady) return null;
   if (user) return <Navigate to={user.role === "admin" ? "/admin" : "/dashboard"} replace />;
   return <Login />;
 }
