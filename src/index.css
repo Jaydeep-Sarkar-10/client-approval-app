@@ -98,3 +98,16 @@ All colors MUST be HSL.
     @apply bg-background text-foreground;
   }
 }
+
+
+@keyframes fogMove {
+  0% { transform: translateX(-10%) translateY(0); }
+  50% { transform: translateX(10%) translateY(-5%); }
+  100% { transform: translateX(-10%) translateY(0); }
+}
+
+@keyframes fogMove2 {
+  0% { transform: translateX(10%) translateY(0); }
+  50% { transform: translateX(-10%) translateY(5%); }
+  100% { transform: translateX(10%) translateY(0); }
+}
